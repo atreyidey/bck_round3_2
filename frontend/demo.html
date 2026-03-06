@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Hospital Assistant - Demo</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>AI Hospital Assistant</h1>
+            <p>Generate intelligent responses to patient queries</p>
+        </header>
+
+        <main class="main-card">
+            <!-- Patient Query Section -->
+            <section class="query-section">
+                <label for="patientQuery">Patient Query</label>
+                <textarea 
+                    id="patientQuery" 
+                    placeholder="Paste the patient's message here..."
+                    rows="6"
+                ></textarea>
+            </section>
+
+            <!-- Generate Response Button -->
+            <section class="button-section">
+                <button id="generateBtn" onclick="generateResponse()">
+                    Generate AI Response
+                </button>
+            </section>
+
+            <!-- Loading State -->
+            <div id="loadingState" class="loading-state hidden">
+                <div class="spinner"></div>
+                <p>Generating AI response...</p>
+            </div>
+
+            <!-- Urgency Warning -->
+            <div id="urgencyWarning" class="urgency-warning hidden">
+                ⚠ High Priority Patient Query
+            </div>
+
+            <!-- AI Response Output -->
+            <section id="responseOutput" class="response-output hidden">
+                <h2>AI Analysis</h2>
+                
+                <div class="response-grid">
+                    <div class="response-item">
+                        <label>Category:</label>
+                        <span id="categoryDisplay" class="value"></span>
+                    </div>
+                    
+                    <div class="response-item">
+                        <label>Urgency:</label>
+                        <span id="urgencyDisplay" class="value"></span>
+                    </div>
+                </div>
+
+                <div class="suggested-reply">
+                    <label for="suggestedReply">Suggested Reply:</label>
+                    <div id="suggestedReplyText" class="suggested-text"></div>
+                </div>
+            </section>
+
+            <!-- Editable Reply Section -->
+            <section id="editableSection" class="editable-section hidden">
+                <label for="editableReply">Edit Response Before Sending:</label>
+                <textarea 
+                    id="editableReply" 
+                    rows="8"
+                    placeholder="Edit the AI-generated response here..."
+                ></textarea>
+                
+                <div class="action-buttons">
+                    <button id="copyBtn" onclick="copyResponse()">
+                        Copy to Clipboard
+                    </button>
+                    <button id="resetBtn" onclick="resetForm()">
+                        New Query
+                    </button>
+                </div>
+            </section>
+
+            <!-- Error Message -->
+            <div id="errorMessage" class="error-message hidden"></div>
+        </main>
+    </div>
+
+    <script>
+        // Mock responses for demo
+        const mockResponses = {
+            'headache': {
+                category: 'medical_query',
+                urgency: 'medium',
+                suggested_reply: 'Thank you for reaching out about your headache. While I cannot provide a medical diagnosis, persistent headaches should be evaluated by a healthcare professional. Please consider scheduling an appointment with your primary care physician.'
+            },
+            'chest pain': {
+                category: 'emergency',
+                urgency: 'high',
+                suggested_reply: 'This sounds like it may require immediate medical attention. Please call emergency services (911) or go to the nearest emergency room right away.'
+            },
+            'appointment': {
+                category: 'appointment',
+                urgency: 'low',
+                suggested_reply: 'Thank you for contacting us about your appointment. To schedule or reschedule, please call our appointment desk during business hours (Monday-Friday, 8 AM-6 PM).'
+            },
+            'bill': {
+                category: 'billing',
+                urgency: 'medium',
+                suggested_reply: 'Thank you for your inquiry about your bill. Our billing department would be happy to explain any charges and help with payment options. Please call our billing office for assistance.'
+            },
+            'default': {
+                category: 'general',
+                urgency: 'low',
+                suggested_reply: 'Thank you for contacting us. We have received your message and a member of our healthcare team will review it and get back to you shortly.'
+            }
+        };
+
+        // DOM Elements
+        const patientQuery = document.getElementById('patientQuery');
+        const generateBtn = document.getElementById('generateBtn');
+        const loadingState = document.getElementById('loadingState');
+        const urgencyWarning = document.getElementById('urgencyWarning');
+        const responseOutput = document.getElementById('responseOutput');
+        const categoryDisplay = document.getElementById('categoryDisplay');
+        const urgencyDisplay = document.getElementById('urgencyDisplay');
+        const suggestedReplyText = document.getElementById('suggestedReplyText');
+        const editableSection = document.getElementById('editableSection');
+        const editableReply = document.getElementById('editableReply');
+        const copyBtn = document.getElementById('copyBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const errorMessage = document.getElementById('errorMessage');
+
+        // Main function to generate AI response (using mock data)
+        async function generateResponse() {
+            const queryText = patientQuery.value.trim();
+            
+            // Validation
+            if (!queryText) {
+                showError('Please enter a patient query before generating a response.');
+                return;
+            }
+            
+            // Show loading state
+            showLoading(true);
+            hideError();
+            hideResults();
+            
+            try {
+                // Simulate API delay
+                await new Promise(resolve => setTimeout(resolve, 1500));
+                
+                // Get mock response based on keywords
+                const queryLower = queryText.toLowerCase();
+                let response = mockResponses.default;
+                
+                for (const [keyword, mockResponse] of Object.entries(mockResponses)) {
+                    if (keyword !== 'default' && queryLower.includes(keyword)) {
+                        response = mockResponse;
+                        break;
+                    }
+                }
+                
+                // Display the results
+                displayResults(response);
+                
+            } catch (error) {
+                console.error('Error generating response:', error);
+                showError(`Failed to generate AI response: ${error.message}`);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Display AI response results
+        function displayResults(data) {
+            // Set category and urgency displays
+            categoryDisplay.textContent = data.category.replace('_', ' ');
+            categoryDisplay.className = `value category-${data.category}`;
+            
+            urgencyDisplay.textContent = data.urgency;
+            urgencyDisplay.className = `value urgency-${data.urgency}`;
+            
+            // Set suggested reply
+            suggestedReplyText.textContent = data.suggested_reply;
+            
+            // Set editable reply with the suggested text
+            editableReply.value = data.suggested_reply;
+            
+            // Show urgency warning if high priority
+            if (data.urgency === 'high') {
+                urgencyWarning.classList.remove('hidden');
+            } else {
+                urgencyWarning.classList.add('hidden');
+            }
+            
+            // Show results sections
+            responseOutput.classList.remove('hidden');
+            editableSection.classList.remove('hidden');
+            
+            // Scroll to results
+            responseOutput.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // Show/hide loading state
+        function showLoading(show) {
+            if (show) {
+                loadingState.classList.remove('hidden');
+                generateBtn.disabled = true;
+                generateBtn.textContent = 'Generating...';
+                generateBtn.style.opacity = '0.6';
+            } else {
+                loadingState.classList.add('hidden');
+                generateBtn.disabled = false;
+                generateBtn.textContent = 'Generate AI Response';
+                generateBtn.style.opacity = '1';
+            }
+        }
+
+        // Hide all result sections
+        function hideResults() {
+            responseOutput.classList.add('hidden');
+            editableSection.classList.add('hidden');
+            urgencyWarning.classList.add('hidden');
+        }
+
+        // Show error message
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.remove('hidden');
+            errorMessage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        // Hide error message
+        function hideError() {
+            errorMessage.classList.add('hidden');
+        }
+
+        // Copy response to clipboard
+        async function copyResponse() {
+            const textToCopy = editableReply.value;
+            
+            if (!textToCopy) {
+                showError('No response to copy.');
+                return;
+            }
+            
+            try {
+                await navigator.clipboard.writeText(textToCopy);
+                
+                // Visual feedback
+                const originalText = copyBtn.textContent;
+                copyBtn.textContent = '✓ Copied!';
+                copyBtn.style.background = 'linear-gradient(135deg, #27ae60, #229954)';
+                
+                setTimeout(() => {
+                    copyBtn.textContent = originalText;
+                    copyBtn.style.background = '';
+                }, 2000);
+                
+            } catch (error) {
+                console.error('Failed to copy text:', error);
+                showError('Failed to copy response to clipboard.');
+            }
+        }
+
+        // Reset form for new query
+        function resetForm() {
+            patientQuery.value = '';
+            editableReply.value = '';
+            hideResults();
+            hideError();
+            patientQuery.focus();
+            
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(event) {
+            // Ctrl+Enter or Cmd+Enter to generate response
+            if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+                const activeElement = document.activeElement;
+                if (activeElement === patientQuery) {
+                    event.preventDefault();
+                    generateResponse();
+                }
+            }
+            
+            // Escape to reset form
+            if (event.key === 'Escape') {
+                resetForm();
+            }
+        });
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Focus on the query input
+            patientQuery.focus();
+            
+            // Add sample query for demonstration
+            patientQuery.value = "I have a severe headache and fever, what should I do?";
+        });
+    </script>
+</body>
+</html>
